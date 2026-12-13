@@ -21,6 +21,11 @@ import Base from '../layouts/Base.astro';
       <button type="button" class="btn" id="enable">ดาวน์โหลดและเริ่มใช้</button>
     </div>
 
+    <div class="load" id="load" hidden>
+      <p class="load-step" id="load-step"></p>
+      <progress id="load-bar" max="1"></progress>
+      <p class="load-detail" id="load-detail"></p>
+    </div>
     <p class="status" id="status" aria-live="polite"></p>
 
     <form class="big" id="ask-form" hidden>
@@ -30,10 +35,13 @@ import Base from '../layouts/Base.astro';
     </form>
 
     <section id="answer-box" hidden>
-      <div class="answer" id="answer" aria-live="polite"></div>
-      <p class="warn">คำตอบอาจผิด ตรวจกับคู่มือก่อนทำจริง</p>
-      <h2>คู่มือที่ใช้ตอบ</h2>
-      <ol class="sources" id="sources"></ol>
+      <p class="state" id="state" aria-live="polite"><span class="dot" aria-hidden="true"></span><span id="state-text"></span></p>
+      <div class="answer" id="answer"></div>
+      <div id="used">
+        <p class="warn">คำตอบอาจผิด ตรวจกับคู่มือก่อนทำจริง</p>
+        <h2>คู่มือที่ใช้ตอบ</h2>
+        <ol class="sources" id="sources"></ol>
+      </div>
     </section>
 
     <p class="manage" id="manage" hidden><button type="button" class="link" id="remove">ปิดและลบโมเดลออกจากเครื่อง</button></p>
@@ -53,11 +61,33 @@ import Base from '../layouts/Base.astro';
   type Engine = import('@mlc-ai/web-llm').MLCEngineInterface;
   let engine: Promise<Engine> | null = null;
 
+  const mb = (n: number) => (n >= 1000 ? `${(n / 1000).toFixed(1)} GB` : `${Math.round(n)} MB`);
+
+  function showLoad(step: string, p: number | null, detail: string) {
+    $('load').hidden = false;
+    $('load-step').textContent = step;
+    const bar = $('load-bar') as HTMLProgressElement;
+    if (p === null) bar.removeAttribute('value');
+    else bar.value = p;
+    $('load-detail').textContent = detail;
+  }
+
   function loadEngine(): Promise<Engine> {
     engine ??= (async () => {
       const webllm = await import('@mlc-ai/web-llm');
       return webllm.CreateMLCEngine(MODEL, {
-        initProgressCallback: (r) => (status.textContent = `กำลังเตรียมโมเดล ${Math.round(r.progress * 100)}%`),
+        initProgressCallback: (r) => {
+          // WebLLM reports one text line per phase: fetching, loading from cache, then GPU setup.
+          const pct = `${Math.round(r.progress * 100)}%`;
+          const got = /(\d+)MB fetched/.exec(r.text);
+          if (/fetch/i.test(r.text) && got) {
+            showLoad('ขั้นที่ 2 จาก 2 ดาวน์โหลดโมเดลตอบคำถาม', r.progress, `${pct} ได้แล้ว ${mb(+got[1])} จากราว 1.6 GB`);
+          } else if (/cache/i.test(r.text)) {
+            showLoad('ขั้นที่ 2 จาก 2 โหลดโมเดลจากเครื่อง', r.progress, pct);
+          } else {
+            showLoad('ขั้นที่ 2 จาก 2 เตรียมการ์ดจอ', r.progress < 1 ? r.progress : null, pct);
+          }
+        },
       });
     })();
     return engine;
@@ -65,20 +95,25 @@ import Base from '../layouts/Base.astro';
 
   async function ready() {
     $('setup').hidden = true;
-    status.textContent = 'กำลังเตรียมโมเดล';
+    status.textContent = '';
     try {
-      await Promise.all([loadEngine(), loadEmbedder()]);
+      showLoad('ขั้นที่ 1 จาก 2 ดาวน์โหลดตัวค้นหาคู่มือ', 0, '');
+      await loadEmbedder((p, got, total) =>
+        showLoad('ขั้นที่ 1 จาก 2 ดาวน์โหลดตัวค้นหาคู่มือ', p, total ? `${Math.round(p * 100)}% ได้แล้ว ${mb(got / 1e6)} จาก ${mb(total / 1e6)}` : ''),
+      );
+      await loadEngine();
     } catch {
+      $('load').hidden = true;
       status.textContent = 'เตรียมโมเดลไม่สำเร็จ ลองใหม่อีกครั้ง หรือใช้หน้าค้นหาแทน';
       engine = null;
       $('setup').hidden = false;
       return;
     }
-    status.textContent = '';
+    $('load').hidden = true;
     form.hidden = false;
     $('manage').hidden = false;
     const q = new URLSearchParams(location.search).get('q');
-    if (q) { question.value = q; ask(q); } else question.focus();
+    if (q) { question.value = q; form.requestSubmit(); } else question.focus();
   }
 
   function guidesFrom(hits: Hit[]) {
@@ -95,11 +130,16 @@ import Base from '../layouts/Base.astro';
     $('answer-box').hidden = false;
     const answer = $('answer');
     const sources = $('sources');
-    answer.textContent = 'กำลังหาคู่มือที่เกี่ยวข้อง';
+    const started = performance.now();
+    answer.textContent = '';
+    $('used').hidden = true;
+    busy(true);
+    setState('กำลังหาคู่มือที่เกี่ยวข้อง');
     sources.replaceChildren();
-    // Off-topic questions still score about 0.85 with this model; real matches 0.88 and up.
+    // Scores overlap: short real questions land at 0.85 to 0.87, near-misses at 0.85 too.
+    // Keep a loose floor here and let the model refuse; under 0.83 is clearly unrelated.
     const all = await semanticSearch(q, 10);
-    const floor = Math.max(0.865, (all[0]?.score ?? 0) - 0.03);
+    const floor = Math.max(0.83, (all[0]?.score ?? 0) - 0.03);
     const hits = all.filter((h) => h.score >= floor);
     const groups = guidesFrom(hits);
     for (const g of groups) {
@@ -111,9 +151,10 @@ import Base from '../layouts/Base.astro';
       sources.append(li);
     }
     if (!groups.length) {
-      answer.textContent = 'ไม่พบคู่มือที่ตรงกับคำถามนี้ ลองถามใหม่ด้วยคำอื่น หรือดูทุกหัวข้อที่หน้าแรก';
+      noMatch();
       return;
     }
+    setState(`กำลังอ่านคู่มือ ${groups.length} เรื่อง`);
     let context = '';
     for (const g of groups) {
       context += `# ${g[0].title}\n` + g.map((h) => `${h.heading ? h.heading + ': ' : ''}${h.text}`).join('\n') + '\n\n';
@@ -122,21 +163,52 @@ import Base from '../layouts/Base.astro';
       'ตอบเป็นภาษาไทยสั้น ๆ ไม่เกิน 4 ประโยค ใช้เฉพาะข้อมูลในคู่มือด้านล่าง ' +
       'ถ้าคู่มือไม่มีคำตอบ ให้ตอบว่า ไม่มีข้อมูลในคู่มือ ห้ามเดา ห้ามแต่งเบอร์โทร วัน หรือเวลาเอง\n\n' +
       `คู่มือ:\n${context.slice(0, 3500)}\nคำถาม: ${q}`;
-    answer.textContent = '';
     const llm = await loadEngine();
+    setState('กำลังคิด');
     const stream = await llm.chat.completions.create({
       messages: [{ role: 'user', content: prompt }],
       temperature: 0.2,
       max_tokens: 300,
       stream: true,
     });
-    for await (const part of stream) answer.textContent += part.choices[0]?.delta?.content ?? '';
+    for await (const part of stream) {
+      const t = part.choices[0]?.delta?.content ?? '';
+      if (t && !answer.textContent) setState('กำลังตอบ');
+      answer.textContent += t;
+    }
+    if (answer.textContent?.includes('ไม่มีข้อมูลในคู่มือ')) return noMatch();
+    $('used').hidden = false;
+    setState(`ตอบเสร็จใน ${Math.max(1, Math.round((performance.now() - started) / 1000))} วินาที`, true);
+    busy(false);
+  }
+
+  function setState(text: string, done = false) {
+    $('state').classList.toggle('done', done);
+    $('state-text').textContent = text;
+  }
+
+  function busy(on: boolean) {
+    const btn = form.querySelector('button')!;
+    btn.disabled = on;
+    question.readOnly = on;
+  }
+
+  function noMatch() {
+    setState('', true);
+    busy(false);
+    $('answer').textContent = 'ไม่พบคู่มือที่ตอบคำถามนี้ ลองถามใหม่ด้วยคำอื่น หรือดูทุกหัวข้อที่หน้าแรก';
+    $('sources').replaceChildren();
+    $('used').hidden = true;
   }
 
   form.addEventListener('submit', (e) => {
     e.preventDefault();
     const q = question.value.trim();
-    if (q) ask(q);
+    if (!q) return;
+    ask(q).catch(() => {
+      setState('ตอบไม่สำเร็จ ลองใหม่อีกครั้ง', true);
+      busy(false);
+    });
   });
 
   $('enable').addEventListener('click', () => {
@@ -217,8 +289,60 @@ import Base from '../layouts/Base.astro';
     border-radius: 0;
     color: var(--ink);
   }
+  .load {
+    margin-top: 16px;
+    font-size: 15px;
+  }
+  .load p {
+    margin: 0;
+  }
+  .load-step {
+    font-weight: 600;
+  }
+  .load progress {
+    display: block;
+    width: 100%;
+    height: 10px;
+    margin: 8px 0 4px;
+    accent-color: var(--ink);
+  }
+  .load-detail {
+    color: var(--muted);
+    font-size: 14px;
+    font-variant-numeric: tabular-nums;
+  }
+  .state {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin: 20px 0 0;
+    min-height: 1.5em;
+    font-size: 15px;
+    color: var(--muted);
+  }
+  .dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--accent);
+    animation: pulse 1s ease-in-out infinite alternate;
+  }
+  .state.done .dot {
+    display: none;
+  }
+  @keyframes pulse {
+    from { opacity: 0.25; }
+    to { opacity: 1; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .dot { animation: none; }
+  }
+  .big button:disabled {
+    background: var(--muted);
+    cursor: progress;
+  }
   .answer {
-    margin-top: 20px;
+    margin-top: 8px;
     padding: 16px 20px;
     background: var(--tint);
     white-space: pre-wrap;

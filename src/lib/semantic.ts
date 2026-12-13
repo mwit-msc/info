@@ -28,7 +28,7 @@ function loadIndex(): Promise<Index> {
 }
 
 /** Loads the query model. `onProgress` gets 0 to 1 while files download. */
-export function loadEmbedder(onProgress?: (p: number) => void) {
+export function loadEmbedder(onProgress?: (p: number, loaded: number, total: number) => void) {
   embedder ??= (async () => {
     const { pipeline, env } = await import('@huggingface/transformers');
     env.allowLocalModels = false;
@@ -40,11 +40,11 @@ export function loadEmbedder(onProgress?: (p: number) => void) {
           files.set(e.file, [e.loaded ?? 0, e.total]);
           let done = 0, all = 0;
           for (const [l, t] of files.values()) { done += l; all += t; }
-          onProgress?.(all ? done / all : 0);
+          onProgress?.(all ? done / all : 0, done, all);
         }
       },
     });
-    onProgress?.(1);
+    onProgress?.(1, 0, 0);
     return async (q: string) => {
       const out = await pipe(`query: ${q}`, { pooling: 'mean', normalize: true });
       return out.data as Float32Array;
