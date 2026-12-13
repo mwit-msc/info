@@ -1,0 +1,234 @@
+---
+import { getCollection, type CollectionEntry } from 'astro:content';
+import Base from '../../layouts/Base.astro';
+import { guidePath, guideSlug, thaiDate } from '../../lib/paths';
+
+export async function getStaticPaths() {
+  const topics = await getCollection('topics');
+  const guides = await getCollection('guides');
+  return guides.map((guide) => {
+    const topic = topics.find((t) => t.id === guide.data.topic);
+    if (!topic) throw new Error(`guide ${guide.id}: unknown topic "${guide.data.topic}"`);
+    return {
+      params: { topic: topic.id, guide: guideSlug(guide.id) },
+      props: { guide, topic, siblings: guides.filter((g) => g.data.topic === topic.id) },
+    };
+  });
+}
+
+interface Props {
+  guide: CollectionEntry<'guides'>;
+  topic: CollectionEntry<'topics'>;
+  siblings: CollectionEntry<'guides'>[];
+}
+
+const { guide, topic, siblings } = Astro.props;
+const body = tie(guide.rendered?.html ?? '');
+const d = guide.data;
+const facts = [
+  d.office && { k: 'ติดต่อ', v: d.office },
+  d.duration && { k: 'ใช้เวลา', v: d.duration },
+  d.fee && { k: 'ค่าใช้จ่าย', v: d.fee },
+  d.hours && { k: 'เวลายื่น', v: d.hours },
+].filter((f): f is { k: string; v: string } => Boolean(f));
+const reportUrl = issueUrl(`แจ้งข้อมูลผิด: ${d.title}`);
+import { tie } from '../../lib/tie.mjs';
+import { issueUrl } from '../../lib/site';
+---
+
+<Base title={`${d.title} | info.mwit.link`} description={d.summary}>
+  <div class="wrap layout">
+    <nav class="side" aria-label={topic.data.title}>
+      <a class="side-head" href={`/${topic.id}`}>{topic.data.title}</a>
+      {
+        siblings.map((g) =>
+          g.id === guide.id ? (
+            <span class="side-item current" aria-current="page">
+              {g.data.title}
+            </span>
+          ) : (
+            <a class="side-item" href={guidePath(g.id)}>
+              {g.data.title}
+            </a>
+          ),
+        )
+      }
+    </nav>
+    <article>
+      <nav class="crumbs" aria-label="ตำแหน่งในเว็บ">
+        <a href="/">หน้าแรก</a> › <a href={`/${topic.id}`}>{topic.data.title}</a>
+      </nav>
+      {d.sample && <p class="sample">ข้อมูลตัวอย่าง</p>}
+      <h1>{d.title}</h1>
+      <p class="lead">{tie(d.summary)}</p>
+      {
+        facts.length > 0 && (
+          <dl class="facts">
+            {facts.map((f) => (
+              <div>
+                <dt>{f.k}</dt>
+                <dd>{f.v}</dd>
+              </div>
+            ))}
+          </dl>
+        )
+      }
+      <div class="prose">
+        <Fragment set:html={body} />
+      </div>
+      {
+        d.bring.length > 0 && (
+          <>
+            <h2>สิ่งที่ต้องเตรียม</h2>
+            <ul class="bring">
+              {d.bring.map((b) => (
+                <li>{b}</li>
+              ))}
+            </ul>
+          </>
+        )
+      }
+      <div class="meta">
+        <span>ตรวจล่าสุด {thaiDate(d.reviewed_at)}</span>
+        {d.official_source && <a href={d.official_source}>ดูแหล่งข้อมูล</a>}
+        <a href={reportUrl}>แจ้งข้อมูลผิด</a>
+      </div>
+    </article>
+  </div>
+</Base>
+
+<style>
+  .layout {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 40px;
+    align-items: flex-start;
+    padding-top: 24px;
+  }
+  .side {
+    flex: 1 1 240px;
+    display: flex;
+    flex-direction: column;
+    border-top: 1px solid var(--line);
+    font-size: 16px;
+  }
+  .side-head,
+  .side-item {
+    padding: 12px 16px 12px 21px;
+    border-bottom: 1px solid var(--line);
+  }
+  .side-head {
+    padding-left: 16px;
+    font-weight: 700;
+    text-decoration: none;
+  }
+  .side-item:hover {
+    text-decoration-thickness: 2px;
+  }
+  .side-item.current {
+    border-left: 5px solid var(--accent);
+    padding-left: 16px;
+    font-weight: 700;
+    color: var(--accent);
+    text-decoration: none;
+  }
+  article {
+    flex: 999 1 560px;
+    min-width: 0;
+    max-width: 760px;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+  .crumbs,
+  .sample {
+    font-size: 15px;
+    margin: 0;
+  }
+  .sample {
+    color: var(--muted);
+  }
+  h1 {
+    color: var(--accent);
+    font-size: clamp(26px, 3.4vw, 32px);
+    line-height: 1.35;
+  }
+  .lead {
+    margin: 0;
+    font-size: 1.1em;
+  }
+  .facts {
+    margin: 0;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px 24px;
+    padding: 14px 18px;
+    background: var(--tint);
+  }
+  .facts div {
+    display: flex;
+    gap: 8px;
+  }
+  .facts dt {
+    font-weight: 700;
+  }
+  .facts dd {
+    margin: 0;
+  }
+  article h2,
+  .prose :global(h2) {
+    font-size: 26px;
+    margin: 48px 0 12px;
+  }
+  .prose :global(h2:first-child) {
+    margin-top: 0;
+  }
+  .prose :global(h3) {
+    margin: 32px 0 8px;
+  }
+  .prose :global(ol) {
+    list-style: none;
+    counter-reset: step;
+    padding: 0;
+    margin: 16px 0 0;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+  }
+  .prose :global(ol > li) {
+    counter-increment: step;
+    position: relative;
+    padding-left: 56px;
+    min-height: 40px;
+  }
+  .prose :global(ol > li)::before {
+    content: counter(step) / '';
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    background: var(--ink);
+    color: #fff;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 700;
+    line-height: 1;
+    margin-top: -4px;
+  }
+  .bring {
+    margin: 0;
+    padding-left: 24px;
+  }
+  .meta {
+    border-top: 1px solid var(--line);
+    padding-top: 16px;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px 20px;
+    font-size: 15px;
+    color: var(--muted);
+  }
+</style>

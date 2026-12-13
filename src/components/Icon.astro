@@ -1,0 +1,13 @@
+---
+import { Icon as AstroIcon } from 'astro-icon/components';
+
+interface Props {
+  // Lucide icon name, e.g. "file-text". Browse: https://lucide.dev/icons
+  name: string;
+  size?: number;
+}
+
+const { name, size = 40 } = Astro.props;
+---
+
+<AstroIcon name={`lucide:${name}`} size={size} aria-hidden="true" class="icon" />

@@ -1,0 +1,103 @@
+---
+// Two-tone spot illustrations for topic cards: ink outline over a light fill.
+// Drawn for this site on a 64px grid (no third-party art, no license strings).
+// `.spot` areas take --spot; everything else is ink or white.
+interface Props {
+  name: string;
+  size?: number;
+}
+
+const art: Record<string, string> = {
+  documents: `
+    <rect x="8" y="12" width="48" height="34" fill="#fff"/>
+    <rect class="spot" x="13" y="17" width="38" height="24"/>
+    <path d="M19 24h22M19 30h16"/>
+    <path class="fill-white" d="M42 48v9l4-3 4 3v-9"/>
+    <circle cx="46" cy="43" r="7" fill="#fff"/>`,
+  dorm: `
+    <path d="M6 56h52"/>
+    <rect x="14" y="10" width="36" height="46" fill="#fff"/>
+    <rect class="spot" x="20" y="16" width="8" height="7"/>
+    <rect class="spot" x="36" y="16" width="8" height="7"/>
+    <rect class="spot" x="20" y="29" width="8" height="7"/>
+    <rect class="spot" x="36" y="29" width="8" height="7"/>
+    <rect class="spot" x="28" y="42" width="8" height="14"/>`,
+  study: `
+    <path class="spot" d="M8 16h18l6 4v34l-6-4H8z"/>
+    <path d="M56 16H38l-6 4v34l6-4h18z" fill="#fff"/>
+    <path d="M38 26h12M38 32h12M38 38h8"/>`,
+  health: `
+    <circle class="spot" cx="32" cy="32" r="23"/>
+    <path d="M27 17h10v10h10v10H37v10H27V37H17V27h10z" fill="#fff"/>`,
+  money: `
+    <rect class="spot" x="6" y="16" width="40" height="24"/>
+    <circle cx="26" cy="28" r="6"/>
+    <circle cx="46" cy="42" r="12" fill="#fff"/>
+    <circle cx="46" cy="42" r="6"/>`,
+  clubs: `
+    <path d="M16 8v48M8 56h16"/>
+    <path class="spot" d="M16 12h34l-8 10 8 10H16"/>`,
+  it: `
+    <rect x="12" y="12" width="40" height="30" fill="#fff"/>
+    <rect class="spot" x="16" y="16" width="32" height="22"/>
+    <path d="M6 46h52l-4 6H10z" fill="#fff"/>
+    <path d="M23 28q9-7 18 0M27 32q5-4 10 0"/>
+    <circle cx="32" cy="35" r="1" fill="currentColor"/>`,
+  lost: `
+    <rect class="spot" x="6" y="28" width="30" height="24"/>
+    <path d="M6 36h30M21 28v8"/>
+    <circle cx="40" cy="24" r="12" fill="#fff"/>
+    <path d="M49 33l9 9" stroke-width="4"/>`,
+  leave: `
+    <rect x="10" y="8" width="26" height="48" fill="#fff"/>
+    <path class="spot" d="M10 8l16 6v46l-16-4z"/>
+    <path d="M40 32h18M52 26l6 6-6 6"/>`,
+  booking: `
+    <rect x="8" y="12" width="48" height="44" fill="#fff"/>
+    <rect class="spot" x="8" y="12" width="48" height="10"/>
+    <path d="M20 6v10M44 6v10"/>
+    <path d="M23 38l6 6 12-12"/>`,
+  report: `
+    <path class="spot" d="M8 10h48v32H28l-10 10V42H8z"/>
+    <path d="M32 18v12"/>
+    <circle cx="32" cy="36" r="1" fill="currentColor"/>`,
+  app: `
+    <rect class="spot" x="18" y="6" width="28" height="52" rx="3"/>
+    <rect x="22" y="12" width="20" height="36" fill="#fff"/>
+    <path d="M26 20h12M26 27h12M26 34h8"/>
+    <circle cx="32" cy="53" r="1.5" fill="currentColor"/>`,
+  contact: `
+    <path class="spot" d="M32 58S14 40 14 26a18 18 0 0 1 36 0c0 14-18 32-18 32z"/>
+    <circle cx="32" cy="26" r="7" fill="#fff"/>`,
+};
+
+const { name, size = 72 } = Astro.props;
+const body = art[name];
+if (!body) throw new Error(`TopicArt: no art named "${name}". Known: ${Object.keys(art).join(', ')}`);
+---
+
+<svg
+  class="topic-art"
+  width={size}
+  height={size}
+  viewBox="0 0 64 64"
+  aria-hidden="true"
+  fill="none"
+  stroke="currentColor"
+  stroke-width="2.2"
+  stroke-linecap="square"
+  stroke-linejoin="miter"
+  set:html={body}
+/>
+
+<style>
+  .topic-art {
+    color: var(--ink);
+  }
+  .topic-art :global(.spot) {
+    fill: var(--spot);
+  }
+  .topic-art :global(.fill-white) {
+    fill: #fff;
+  }
+</style>

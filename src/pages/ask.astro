@@ -1,0 +1,253 @@
+---
+import Base from '../layouts/Base.astro';
+---
+
+<Base title="ถาม | info.mwit.link">
+  <div class="wrap page">
+    <h1>ถาม</h1>
+
+    <div class="box" id="no-gpu" hidden>
+      <p>เบราว์เซอร์นี้ยังใช้ส่วนนี้ไม่ได้ ต้องใช้ Chrome หรือ Edge รุ่นใหม่บนคอมพิวเตอร์ หรือ Safari 26 ขึ้นไป</p>
+      <p><a href="/search">ไปที่หน้าค้นหา</a></p>
+    </div>
+
+    <div class="box" id="setup" hidden>
+      <p>ตอบจากคู่มือในเว็บนี้ด้วยโมเดลที่ทำงานในเครื่องนี้ คำถามไม่ถูกส่งไปที่ไหน</p>
+      <ul>
+        <li>ดาวน์โหลดครั้งแรกประมาณ 1.6 GB แล้วเก็บไว้ในเบราว์เซอร์</li>
+        <li>ใช้หน่วยความจำของการ์ดจอราว 2 GB ใช้บนคอมพิวเตอร์จะลื่นกว่ามือถือ</li>
+        <li>คำตอบอาจผิดได้ ทุกคำตอบมีลิงก์คู่มือที่ใช้ตอบให้ตรวจ</li>
+      </ul>
+      <button type="button" class="btn" id="enable">ดาวน์โหลดและเริ่มใช้</button>
+    </div>
+
+    <p class="status" id="status" aria-live="polite"></p>
+
+    <form class="big" id="ask-form" hidden>
+      <label class="sr-only" for="question">คำถาม</label>
+      <input id="question" name="question" type="text" autocomplete="off" placeholder="เช่น ป่วยไม่ได้ไปเรียน ต้องทำยังไง" />
+      <button type="submit" class="btn">ถาม</button>
+    </form>
+
+    <section id="answer-box" hidden>
+      <div class="answer" id="answer" aria-live="polite"></div>
+      <p class="warn">คำตอบอาจผิด ตรวจกับคู่มือก่อนทำจริง</p>
+      <h2>คู่มือที่ใช้ตอบ</h2>
+      <ol class="sources" id="sources"></ol>
+    </section>
+
+    <p class="manage" id="manage" hidden><button type="button" class="link" id="remove">ปิดและลบโมเดลออกจากเครื่อง</button></p>
+  </div>
+</Base>
+
+<script>
+  import { SEMANTIC_KEY, semanticSearch, loadEmbedder, type Hit } from '../lib/semantic';
+
+  const MODEL = 'gemma-2-2b-it-q4f16_1-MLC';
+  const ASK_KEY = 'info.ask';
+  const $ = (id: string) => document.getElementById(id)!;
+  const status = $('status');
+  const form = $('ask-form') as HTMLFormElement;
+  const question = $('question') as HTMLInputElement;
+
+  type Engine = import('@mlc-ai/web-llm').MLCEngineInterface;
+  let engine: Promise<Engine> | null = null;
+
+  function loadEngine(): Promise<Engine> {
+    engine ??= (async () => {
+      const webllm = await import('@mlc-ai/web-llm');
+      return webllm.CreateMLCEngine(MODEL, {
+        initProgressCallback: (r) => (status.textContent = `กำลังเตรียมโมเดล ${Math.round(r.progress * 100)}%`),
+      });
+    })();
+    return engine;
+  }
+
+  async function ready() {
+    $('setup').hidden = true;
+    status.textContent = 'กำลังเตรียมโมเดล';
+    try {
+      await Promise.all([loadEngine(), loadEmbedder()]);
+    } catch {
+      status.textContent = 'เตรียมโมเดลไม่สำเร็จ ลองใหม่อีกครั้ง หรือใช้หน้าค้นหาแทน';
+      engine = null;
+      $('setup').hidden = false;
+      return;
+    }
+    status.textContent = '';
+    form.hidden = false;
+    $('manage').hidden = false;
+    const q = new URLSearchParams(location.search).get('q');
+    if (q) { question.value = q; ask(q); } else question.focus();
+  }
+
+  function guidesFrom(hits: Hit[]) {
+    // Up to 3 guides, each with its best passages in score order.
+    const byUrl = new Map<string, Hit[]>();
+    for (const h of hits) {
+      if (!byUrl.has(h.url) && byUrl.size >= 3) continue;
+      byUrl.set(h.url, [...(byUrl.get(h.url) ?? []), h]);
+    }
+    return [...byUrl.values()];
+  }
+
+  async function ask(q: string) {
+    $('answer-box').hidden = false;
+    const answer = $('answer');
+    const sources = $('sources');
+    answer.textContent = 'กำลังหาคู่มือที่เกี่ยวข้อง';
+    sources.replaceChildren();
+    // Off-topic questions still score about 0.85 with this model; real matches 0.88 and up.
+    const all = await semanticSearch(q, 10);
+    const floor = Math.max(0.865, (all[0]?.score ?? 0) - 0.03);
+    const hits = all.filter((h) => h.score >= floor);
+    const groups = guidesFrom(hits);
+    for (const g of groups) {
+      const li = document.createElement('li');
+      const a = document.createElement('a');
+      a.href = g[0].url;
+      a.textContent = g[0].title;
+      li.append(a);
+      sources.append(li);
+    }
+    if (!groups.length) {
+      answer.textContent = 'ไม่พบคู่มือที่ตรงกับคำถามนี้ ลองถามใหม่ด้วยคำอื่น หรือดูทุกหัวข้อที่หน้าแรก';
+      return;
+    }
+    let context = '';
+    for (const g of groups) {
+      context += `# ${g[0].title}\n` + g.map((h) => `${h.heading ? h.heading + ': ' : ''}${h.text}`).join('\n') + '\n\n';
+    }
+    const prompt =
+      'ตอบเป็นภาษาไทยสั้น ๆ ไม่เกิน 4 ประโยค ใช้เฉพาะข้อมูลในคู่มือด้านล่าง ' +
+      'ถ้าคู่มือไม่มีคำตอบ ให้ตอบว่า ไม่มีข้อมูลในคู่มือ ห้ามเดา ห้ามแต่งเบอร์โทร วัน หรือเวลาเอง\n\n' +
+      `คู่มือ:\n${context.slice(0, 3500)}\nคำถาม: ${q}`;
+    answer.textContent = '';
+    const llm = await loadEngine();
+    const stream = await llm.chat.completions.create({
+      messages: [{ role: 'user', content: prompt }],
+      temperature: 0.2,
+      max_tokens: 300,
+      stream: true,
+    });
+    for await (const part of stream) answer.textContent += part.choices[0]?.delta?.content ?? '';
+  }
+
+  form.addEventListener('submit', (e) => {
+    e.preventDefault();
+    const q = question.value.trim();
+    if (q) ask(q);
+  });
+
+  $('enable').addEventListener('click', () => {
+    localStorage.setItem(ASK_KEY, '1');
+    localStorage.setItem(SEMANTIC_KEY, '1');
+    ready();
+  });
+
+  $('remove').addEventListener('click', async () => {
+    const webllm = await import('@mlc-ai/web-llm');
+    try { (await engine)?.unload(); } catch {}
+    await webllm.deleteModelAllInfoInCache(MODEL);
+    localStorage.setItem(ASK_KEY, '0');
+    engine = null;
+    form.hidden = true;
+    $('answer-box').hidden = true;
+    $('manage').hidden = true;
+    $('setup').hidden = false;
+    status.textContent = 'ลบโมเดลออกจากเครื่องแล้ว';
+  });
+
+  if (!('gpu' in navigator)) $('no-gpu').hidden = false;
+  else if (localStorage.getItem(ASK_KEY) === '1') ready();
+  else $('setup').hidden = false;
+</script>
+
+<style>
+  .page {
+    padding-block: 32px 16px;
+    max-width: 820px;
+  }
+  h1 {
+    color: var(--accent);
+    font-size: 32px;
+    margin-bottom: 16px;
+  }
+  .box {
+    border: 2px solid var(--ink);
+    padding: 16px 20px;
+    font-size: 16px;
+  }
+  .box p {
+    margin: 0 0 8px;
+  }
+  .box ul {
+    margin: 0 0 14px;
+    padding-left: 22px;
+  }
+  .btn {
+    font-family: var(--font-head);
+    font-weight: 700;
+    font-size: 16px;
+    padding: 8px 18px;
+    border: 0;
+    background: var(--ink);
+    color: #fff;
+    cursor: pointer;
+  }
+  .btn:hover {
+    background: var(--accent);
+  }
+  .status {
+    color: var(--muted);
+    font-size: 15px;
+    min-height: 1.5em;
+  }
+  .big {
+    display: flex;
+  }
+  .big input {
+    flex: 1;
+    min-width: 0;
+    font: inherit;
+    font-size: 18px;
+    padding: 8px 12px;
+    border: 2px solid var(--ink);
+    border-right: 0;
+    border-radius: 0;
+    color: var(--ink);
+  }
+  .answer {
+    margin-top: 20px;
+    padding: 16px 20px;
+    background: var(--tint);
+    white-space: pre-wrap;
+    min-height: 3em;
+  }
+  .warn {
+    font-size: 14px;
+    color: var(--muted);
+    margin: 8px 0 0;
+  }
+  h2 {
+    font-size: 20px;
+    margin: 24px 0 6px;
+  }
+  .sources {
+    margin: 0;
+    padding-left: 22px;
+  }
+  .manage {
+    margin-top: 32px;
+    font-size: 14px;
+  }
+  .link {
+    background: none;
+    border: 0;
+    padding: 0;
+    font: inherit;
+    color: var(--muted);
+    text-decoration: underline;
+    cursor: pointer;
+  }
+</style>

@@ -1,0 +1,283 @@
+---
+import { activeTopics } from '../lib/topics';
+import '../styles/global.css';
+import bodyThai from '@fontsource/bai-jamjuree/files/bai-jamjuree-thai-400-normal.woff2?url';
+import bodyLatin from '@fontsource/bai-jamjuree/files/bai-jamjuree-latin-400-normal.woff2?url';
+import headThai from '@fontsource/chakra-petch/files/chakra-petch-thai-700-normal.woff2?url';
+import Icon from '../components/Icon.astro';
+import { REPO, issueUrl } from '../lib/site';
+
+interface Props {
+  title: string;
+  description?: string;
+}
+
+const { title, description } = Astro.props;
+const topics = await activeTopics();
+const nav = topics.slice(0, 6);
+const here = Astro.url.pathname;
+const inTopic = (id: string) => here === `/${id}` || here.startsWith(`/${id}/`);
+---
+
+<!doctype html>
+<html lang="th">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{title}</title>
+    {description && <meta name="description" content={description} />}
+    {[bodyThai, bodyLatin, headThai].map((href) => <link rel="preload" href={href} as="font" type="font/woff2" crossorigin />)}
+    <link rel="canonical" href={new URL(Astro.url.pathname, Astro.site)} />
+  </head>
+  <body>
+    <a class="skip on-dark" href="#main">ข้ามไปเนื้อหา</a>
+    <details class="unofficial">
+      <summary class="wrap">
+        <Icon name="info" size={18} />
+        <span>เว็บไซต์นี้นักเรียนทำกันเอง ไม่ใช่เว็บไซต์ของโรงเรียน</span>
+        <span class="toggle">ดูยังไงว่าเว็บไหนเป็นของโรงเรียน<Icon name="chevron-down" size={16} /></span>
+      </summary>
+      <div class="wrap why">
+        <div class="why-item">
+          <span class="why-icon"><Icon name="landmark" size={22} /></span>
+          <div>
+            <strong>เว็บไซต์ของโรงเรียนใช้ mwit.ac.th</strong>
+            <p>info.mwit.link ไม่ใช่เว็บไซต์ของโรงเรียน ข้อมูลในนี้นักเรียนรวบรวมเอง</p>
+          </div>
+        </div>
+        <div class="why-item">
+          <span class="why-icon"><Icon name="file-search" size={22} /></span>
+          <div>
+            <strong>ทุกเรื่องมีลิงก์ไปหน้าต้นทาง</strong>
+            <p>ท้ายแต่ละเรื่องมีลิงก์ดูแหล่งข้อมูล ถ้าข้อมูลไม่ตรงกัน ให้ยึดของโรงเรียน</p>
+          </div>
+        </div>
+      </div>
+    </details>
+
+    <header class="site-header">
+      <div class="wrap head-row">
+        <a class="wordmark" href="/">info<span>.</span>mwit.link</a>
+        <form class="search" action="/search" method="get" role="search">
+          <label class="sr-only" for="site-search">ค้นหา</label>
+          <input id="site-search" name="q" type="search" placeholder="ค้นหา" autocomplete="off" />
+          <button type="submit" aria-label="ค้นหา"><Icon name="search" size={18} /></button>
+          <a class="ask-link" href="/ask"><Icon name="message-circle-question" size={18} />ถาม</a>
+        </form>
+      </div>
+      <nav class="wrap primary" aria-label="หัวข้อหลัก">
+        <a href="/#all">ทุกหัวข้อ</a>
+        {nav.map((t) => <a href={`/${t.id}`} aria-current={inTopic(t.id) ? 'page' : undefined}>{t.data.title}</a>)}
+      </nav>
+    </header>
+
+    <main id="main" tabindex="-1">
+      <slot />
+    </main>
+
+    <footer class="site-footer on-dark">
+      <div class="wrap">
+        <p class="f-strong">info.mwit.link คู่มือเรื่องต่าง ๆ ในโรงเรียนมหิดลวิทยานุสรณ์ ที่นักเรียนทำกันเอง</p>
+        <p class="f-strong">ไม่ใช่เว็บไซต์ของโรงเรียน เว็บไซต์ของโรงเรียนอยู่ที่ <a href="https://www.mwit.ac.th">mwit.ac.th</a></p>
+        <p>โค้ดและข้อมูลทั้งหมดเปิดให้ทุกคนดูและช่วยแก้ได้ ภาพถ่ายโดย @mumnai_mwit</p>
+        <ul class="f-links">
+          <li><a href="/accessibility">การเข้าถึงเว็บไซต์</a></li>
+          <li><a href="/privacy">ความเป็นส่วนตัว</a></li>
+          <li><a class="f-icon" href={REPO}><Icon name="github" size={20} />โค้ดของเว็บนี้บน GitHub</a></li>
+          <li><a href={issueUrl('แจ้งปัญหา')}>แจ้งปัญหา</a></li>
+        </ul>
+      </div>
+    </footer>
+  </body>
+</html>
+
+<style>
+  .unofficial {
+    background: #f1f1f3;
+    border-bottom: 1px solid #e3e5e8;
+    font-size: 14px;
+    line-height: 1.5;
+  }
+  .unofficial summary {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px 10px;
+    padding-block: 8px;
+    cursor: pointer;
+    list-style: none;
+  }
+  .unofficial summary::-webkit-details-marker {
+    display: none;
+  }
+  .toggle {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    color: var(--accent);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+  .toggle :global(svg) {
+    transition: transform 0.15s;
+  }
+  .unofficial[open] .toggle :global(svg) {
+    transform: rotate(180deg);
+  }
+  .why {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+    gap: 20px 48px;
+    padding-block: 16px 24px;
+    font-size: 16px;
+  }
+  .why-item {
+    display: flex;
+    gap: 14px;
+    align-items: flex-start;
+  }
+  .why-icon {
+    flex: none;
+    width: 44px;
+    height: 44px;
+    border: 1.5px solid var(--accent);
+    border-radius: 50%;
+    color: var(--accent);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .why p {
+    margin: 2px 0 0;
+  }
+  .site-header {
+    border-bottom: 1px solid var(--line);
+  }
+  .head-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 16px;
+    align-items: center;
+    justify-content: space-between;
+    padding-block: 12px;
+  }
+  .wordmark {
+    font-family: var(--font-head);
+    font-weight: 700;
+    font-size: 22px;
+    line-height: 1.2;
+    text-decoration: none;
+  }
+  .wordmark span {
+    color: var(--accent);
+  }
+  .search {
+    display: flex;
+    flex: 0 1 300px;
+  }
+  .search input {
+    flex: 1;
+    min-width: 0;
+    font: inherit;
+    font-size: 16px;
+    padding: 4px 10px;
+    border: 2px solid var(--ink);
+    border-right: 0;
+    border-radius: 0;
+    color: var(--ink);
+  }
+  .search button {
+    flex: none;
+    width: 40px;
+    border: 0;
+    background: var(--ink);
+    color: #fff;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+  }
+  .search button:hover {
+    background: var(--accent);
+  }
+  .ask-link {
+    flex: none;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    margin-left: 10px;
+    padding: 0 12px;
+    border: 2px solid var(--ink);
+    font-weight: 600;
+    font-size: 15px;
+    text-decoration: none;
+  }
+  .ask-link:hover {
+    background: var(--tint);
+  }
+  .primary {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 22px;
+    padding-bottom: 8px;
+    font-weight: 600;
+    font-size: 15px;
+  }
+  .primary a {
+    text-decoration: none;
+  }
+  .primary a:hover {
+    text-decoration: underline;
+  }
+  .primary a[aria-current] {
+    color: var(--accent);
+    text-decoration: underline;
+    text-decoration-thickness: 3px;
+    text-underline-offset: 6px;
+  }
+  .skip {
+    position: absolute;
+    left: 12px;
+    top: -60px;
+    z-index: 10;
+    background: var(--ink);
+    color: #fff;
+    padding: 8px 16px;
+  }
+  .skip:focus {
+    top: 12px;
+  }
+  main:focus {
+    outline: none;
+  }
+  .site-footer {
+    margin-top: 64px;
+    background: var(--ink);
+    color: #fff;
+    padding-block: 36px 44px;
+    font-size: 17px;
+  }
+  .site-footer p {
+    margin: 0 0 6px;
+  }
+  .f-strong {
+    font-weight: 700;
+  }
+  .f-links {
+    list-style: none;
+    padding: 0;
+    margin: 24px 0 0;
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 12px 32px;
+  }
+  .site-footer a {
+    color: #fff;
+    text-underline-offset: 4px;
+  }
+  .f-icon {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+  }
+</style>

@@ -1,0 +1,101 @@
+@import '@fontsource/bai-jamjuree/400.css';
+@import '@fontsource/bai-jamjuree/600.css';
+@import '@fontsource/bai-jamjuree/700.css';
+@import '@fontsource/chakra-petch/600.css';
+@import '@fontsource/chakra-petch/700.css';
+
+:root {
+  --ink: #13296b;
+  --accent: #1a56c7;
+  --tint: #edf2fb;
+  --under: #f6c400;
+  --spot: #ffd84a;
+  --notice: #fff3c4;
+  --notice-edge: #e5b700;
+  --line: #dde1e6;
+  --muted: #4a505a;
+  --font-head: 'Chakra Petch', sans-serif;
+  --font-body: 'Bai Jamjuree', sans-serif;
+  --wrap: 1120px;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  font-family: var(--font-body);
+  font-size: 18px;
+  line-height: 1.75;
+  color: var(--ink);
+  background: #fff;
+}
+
+h1,
+h2,
+h3 {
+  font-family: var(--font-head);
+  font-weight: 700;
+  line-height: 1.4;
+  margin: 0;
+}
+
+a {
+  color: inherit;
+}
+
+a:hover {
+  text-decoration-thickness: 3px;
+}
+
+:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 2px;
+}
+
+/* On dark blue the blue ring vanishes: switch to yellow. */
+.on-dark :focus-visible,
+.on-dark:focus-visible {
+  outline-color: var(--under);
+}
+
+.wrap {
+  max-width: var(--wrap);
+  margin: 0 auto;
+  padding-inline: 24px;
+}
+
+/* Lucide ships round caps; square ends match Chakra Petch. CSS beats the
+   presentation attributes on the icon's <g>. */
+svg.icon,
+svg.icon * {
+  stroke-linecap: square;
+  stroke-linejoin: miter;
+  stroke-width: 1.75;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    transition: none !important;
+    animation: none !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+html {
+  scroll-behavior: smooth;
+}
