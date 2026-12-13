@@ -5,14 +5,17 @@ import bodyThai from '@fontsource/bai-jamjuree/files/bai-jamjuree-thai-400-norma
 import bodyLatin from '@fontsource/bai-jamjuree/files/bai-jamjuree-latin-400-normal.woff2?url';
 import headThai from '@fontsource/chakra-petch/files/chakra-petch-thai-700-normal.woff2?url';
 import Icon from '../components/Icon.astro';
-import { REPO, issueUrl } from '../lib/site';
+import { REPO, DISCORD, issueUrl, DEFAULT_DESCRIPTION } from '../lib/site';
 
 interface Props {
   title: string;
   description?: string;
 }
 
-const { title, description } = Astro.props;
+const { title, description = DEFAULT_DESCRIPTION } = Astro.props;
+// build.format 'file' hands back /index.html and /x.html; links people share have neither.
+const url = new URL(Astro.url.pathname.replace(/(index)?\.html$/, ''), Astro.site);
+const image = new URL('/og.png', Astro.site);
 const topics = await activeTopics();
 const nav = topics.slice(0, 6);
 const here = Astro.url.pathname;
@@ -25,9 +28,23 @@ const inTopic = (id: string) => here === `/${id}` || here.startsWith(`/${id}/`);
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>{title}</title>
-    {description && <meta name="description" content={description} />}
+    <meta name="description" content={description} />
+    <meta name="theme-color" content="#13296b" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <meta property="og:site_name" content="info.mwit.link" />
+    <meta property="og:type" content="website" />
+    <meta property="og:locale" content="th_TH" />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+    <meta property="og:url" content={url} />
+    <meta property="og:image" content={image} />
+    <meta property="og:image:width" content="512" />
+    <meta property="og:image:height" content="512" />
+    <meta property="og:image:alt" content="โลโก้ info.mwit.link" />
+    <meta name="twitter:card" content="summary" />
     {[bodyThai, bodyLatin, headThai].map((href) => <link rel="preload" href={href} as="font" type="font/woff2" crossorigin />)}
-    <link rel="canonical" href={new URL(Astro.url.pathname, Astro.site)} />
+    <link rel="canonical" href={url} />
   </head>
   <body>
     <a class="skip on-dark" href="#main">ข้ามไปเนื้อหา</a>
@@ -84,6 +101,7 @@ const inTopic = (id: string) => here === `/${id}` || here.startsWith(`/${id}/`);
           <li><a href="/accessibility">การเข้าถึงเว็บไซต์</a></li>
           <li><a href="/privacy">ความเป็นส่วนตัว</a></li>
           <li><a class="f-icon" href={REPO}><Icon name="github" size={20} />โค้ดของเว็บนี้บน GitHub</a></li>
+          <li><a class="f-icon" href={DISCORD}><Icon name="simple-icons:discord" size={20} />Discord ของ MWIT-LINK</a></li>
           <li><a href={issueUrl('แจ้งปัญหา')}>แจ้งปัญหา</a></li>
         </ul>
       </div>

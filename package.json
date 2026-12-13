@@ -13,6 +13,7 @@
     "@fontsource/chakra-petch": "^5.3.1",
     "@huggingface/transformers": "^4.3.2",
     "@iconify-json/lucide": "^1.2.166",
+    "@iconify-json/simple-icons": "^1.2.107",
     "@mlc-ai/web-llm": "^0.2.89",
     "astro": "^7.5.1",
     "astro-icon": "^1.2.0"

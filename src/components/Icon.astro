@@ -3,6 +3,7 @@ import { Icon as AstroIcon } from 'astro-icon/components';
 
 interface Props {
   // Lucide icon name, e.g. "file-text". Browse: https://lucide.dev/icons
+  // Brand logos Lucide lacks: "simple-icons:discord" (https://simpleicons.org).
   name: string;
   size?: number;
 }
@@ -10,4 +11,4 @@ interface Props {
 const { name, size = 40 } = Astro.props;
 ---
 
-<AstroIcon name={`lucide:${name}`} size={size} aria-hidden="true" class="icon" />
+<AstroIcon name={name.includes(':') ? name : `lucide:${name}`} size={size} aria-hidden="true" class="icon" />

@@ -12,7 +12,7 @@ import { photo } from '../lib/photos';
 const quickIds = ['leave/go-home', 'booking/book-music-room', 'study/class-timetable', 'it/connect-wifi'];
 const feature = {
   topic: 'booking',
-  title: 'จองห้องผ่าน MWIT-LINK',
+  title: 'จองห้องใน MWIT-LINK',
   text: 'ห้องดนตรี ห้องประชุม และอุปกรณ์มัลติมีเดีย',
   button: 'ดูวิธีจอง',
 };
@@ -28,7 +28,7 @@ const featured = topics.find((t) => t.id === feature.topic);
 import { tie } from '../lib/tie.mjs';
 ---
 
-<Base title="info.mwit.link" description="วิธีลา ขอเอกสาร จองห้อง และเรื่องอื่น ๆ ในโรงเรียนมหิดลวิทยานุสรณ์">
+<Base title="คู่มือเรื่องต่าง ๆ ในโรงเรียนมหิดลวิทยานุสรณ์ | info.mwit.link">
   <section class="hero">
     <Image class="hero-photo" src={photo('home.jpg')} alt="" widths={[640, 1024, 1600]} sizes="(min-width: 900px) 60vw, 100vw" loading="eager" />
     <div class="wrap hero-inner">
