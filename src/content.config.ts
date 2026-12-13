@@ -24,6 +24,8 @@ const guides = defineCollection({
     hours: z.string().optional(),
     duration: z.string().optional(),
     fee: z.string().optional(),
+    status: z.string().optional(),
+    alert: z.string().optional(),
     bring: z.array(z.string()).default([]),
     official_source: z.string().url().optional(),
     reviewed_at: z.coerce.date(),

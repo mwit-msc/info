@@ -2,7 +2,7 @@
 title: ติดตั้งแอป MWIT-LINK
 topic: mwit-link
 summary: ใช้บนเว็บที่ mwit.link ได้เลยโดยไม่ต้องติดตั้ง ถ้าอยากได้แอป ดาวน์โหลดจากหน้า mwit.link/download
-fee: ไม่มี
+status: แอปทุกแพลตฟอร์มยังเป็นรุ่นทดสอบ (beta)
 official_source: https://mwit.link/th/download
 reviewed_at: 2026-12-13
 owner_role: ทีมดูแลหมวด MWIT-LINK

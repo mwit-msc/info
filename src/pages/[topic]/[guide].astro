@@ -1,6 +1,7 @@
 ---
 import { getCollection, type CollectionEntry } from 'astro:content';
 import Base from '../../layouts/Base.astro';
+import Icon from '../../components/Icon.astro';
 import { guidePath, guideSlug, thaiDate } from '../../lib/paths';
 
 export async function getStaticPaths() {
@@ -29,6 +30,7 @@ const facts = [
   d.office && { k: 'ติดต่อ', v: d.office },
   d.duration && { k: 'ใช้เวลา', v: d.duration },
   d.fee && { k: 'ค่าใช้จ่าย', v: d.fee },
+  d.status && { k: 'สถานะ', v: d.status },
   d.hours && { k: 'เวลายื่น', v: d.hours },
 ].filter((f): f is { k: string; v: string } => Boolean(f));
 const reportUrl = issueUrl(`แจ้งข้อมูลผิด: ${d.title}`);
@@ -60,6 +62,14 @@ import { issueUrl } from '../../lib/site';
       </nav>
       {d.sample && <p class="sample">ข้อมูลตัวอย่าง</p>}
       <h1>{d.title}</h1>
+      {
+        d.alert && (
+          <div class="alert" role="alert">
+            <Icon name="circle-alert" size={24} />
+            <p>{d.alert}</p>
+          </div>
+        )
+      }
       <p class="lead">{tie(d.summary)}</p>
       {
         facts.length > 0 && (
@@ -156,6 +166,23 @@ import { issueUrl } from '../../lib/site';
   .lead {
     margin: 0;
     font-size: 1.1em;
+  }
+  .alert {
+    display: flex;
+    gap: 12px;
+    align-items: flex-start;
+    padding: 14px 18px;
+    border-left: 8px solid #b50909;
+    background: #f4e3db;
+    font-weight: 600;
+  }
+  .alert :global(.icon) {
+    flex: none;
+    color: #b50909;
+    margin-top: 2px;
+  }
+  .alert p {
+    margin: 0;
   }
   .facts {
     margin: 0;
