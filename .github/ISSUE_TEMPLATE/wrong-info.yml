@@ -1,0 +1,22 @@
+name: แจ้งข้อมูลผิด
+description: ข้อมูลในคู่มือไม่ตรงกับที่โรงเรียนใช้จริง
+labels: [ข้อมูลผิด]
+body:
+  - type: input
+    id: url
+    attributes:
+      label: ลิงก์คู่มือ
+      placeholder: https://info.mwit.link/leave/sick-leave
+    validations:
+      required: true
+  - type: textarea
+    id: wrong
+    attributes:
+      label: ตรงไหนผิด และที่ถูกคืออะไร
+    validations:
+      required: true
+  - type: input
+    id: source
+    attributes:
+      label: ที่มาของข้อมูลที่ถูก
+      description: ลิงก์ประกาศ หน้าเว็บ หรือบอกว่าได้ยินจากหน่วยงานไหน ห้ามใส่ชื่อหรือเบอร์โทรส่วนตัวของใคร

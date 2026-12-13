@@ -1,0 +1,16 @@
+name: อยากให้เพิ่มคู่มือ
+description: เรื่องที่นักเรียนต้องทำแต่ยังไม่มีคู่มือ
+labels: [คู่มือใหม่]
+body:
+  - type: input
+    id: topic
+    attributes:
+      label: เรื่องอะไร
+      placeholder: ขอใบรับรองการเป็นนักเรียน
+    validations:
+      required: true
+  - type: textarea
+    id: known
+    attributes:
+      label: รู้ขั้นตอนหรือที่มาของข้อมูลบ้างไหม
+      description: ไม่รู้ก็เว้นว่างได้ ห้ามใส่ชื่อหรือเบอร์โทรส่วนตัวของใคร
